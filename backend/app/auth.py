@@ -68,7 +68,10 @@ def get_current_user(
     if not sub:
         return None
     stmt = select(User).where(User.username == sub)
-    return session.exec(stmt).first()
+    user = session.exec(stmt).first()
+    if user is None or not user.actif:
+        return None  # compte désactivé : traité comme non connecté, même avec un jeton encore valide
+    return user
 
 
 def require_role(min_role: str):
