@@ -37,7 +37,8 @@ def infos_client(request: Request | None) -> dict:
         return {}
     chaine = request.headers.get("x-forwarded-for", "")
     premiere = chaine.split(",")[0].strip() if chaine else ""
-    ip = premiere or (request.client.host if request.client else "")
+    # x-teo-client-ip : posé par le middleware du frontend (adresse vue par le proxy de Railway)
+    ip = request.headers.get("x-teo-client-ip", "").strip() or premiere or (request.client.host if request.client else "")
     infos = {"ip": ip, "navigateur": request.headers.get("user-agent", "")[:200]}
     if chaine and "," in chaine:
         infos["chaine_ip"] = chaine[:300]
