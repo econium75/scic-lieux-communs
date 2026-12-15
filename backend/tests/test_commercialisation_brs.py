@@ -6,6 +6,7 @@ from openpyxl import load_workbook
 
 from app.engines import commercialisation as brs
 from app.main import app
+from conftest import client_connecte, ANONYME
 
 # Ménage d'exemple du classeur (onglet « Simulation ménage »)
 MENAGE = {"reference": "EX", "typologie": "T3", "adultes": 2, "enfants": 1, "rfr_n2": 42_000,
@@ -60,8 +61,9 @@ def test_programme_et_subventions():
 
 @pytest.fixture(scope="module")
 def client():
-    with TestClient(app) as c:
-        yield c
+    c = client_connecte(app)
+    yield c
+    c.__exit__(None, None, None)
 
 
 def _h(client, user, pwd):
@@ -71,7 +73,7 @@ def _h(client, user, pwd):
 def test_api_hypotheses_menages_export(client):
     saisie, lecture = _h(client, "saisie", "saisie123"), _h(client, "lecture", "lecture123")
     sid = client.get("/api/operations/1/scenarios").json()[0]["id"]
-    assert client.get(f"/api/brs/scenario/{sid}").status_code == 401
+    assert client.get(f"/api/brs/scenario/{sid}", headers=ANONYME).status_code == 401
     e = client.get(f"/api/brs/scenario/{sid}", headers=lecture).json()
     assert e["programme"]["total"]["nb"] == 15
     assert client.post(f"/api/brs/scenario/{sid}/menages", headers=lecture, json=MENAGE).status_code == 403

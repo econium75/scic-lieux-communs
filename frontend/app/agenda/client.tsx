@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Calendar, ChevronLeft, ChevronRight, Download, MapPin, Plus, Trash2, Upload, Users } from "lucide-react";
+import { LienTelechargement } from "@/components/lien-telechargement";
 import { api } from "@/lib/api";
 import { collab, LIBELLES_TYPE, type Tache } from "@/lib/collab";
 import { cleJour, parseUtc, versInputLocal } from "@/lib/dates";
@@ -166,9 +167,9 @@ export function AgendaClient() {
           <p className="text-sm text-ink-500 mt-1">COPIL, COPROJ, jalons, rendez-vous, deadlines et échéances de vos tâches.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <a href={`/api/agenda/export.ics${operationId ? `?operation_id=${operationId}` : ""}`} className="text-xs px-3 py-1.5 border border-paper-200 bg-white text-ink-700 rounded-sm hover:bg-paper-50 inline-flex items-center gap-1.5" title="À importer dans Outlook, Google Agenda…">
+          <LienTelechargement href={`/api/agenda/export.ics${operationId ? `?operation_id=${operationId}` : ""}`} nom="agenda-teo.ics" className="text-xs px-3 py-1.5 border border-paper-200 bg-white text-ink-700 rounded-sm hover:bg-paper-50 inline-flex items-center gap-1.5" title="À importer dans Outlook, Google Agenda…">
             <Download size={13} /> Export iCal
-          </a>
+          </LienTelechargement>
           <Bouton onClick={() => setImportOpen(true)}><Upload size={13} /> Import iCal</Bouton>
           <Bouton onClick={() => nouveau()} variante="primaire"><Plus size={13} /> Nouvel événement</Bouton>
         </div>

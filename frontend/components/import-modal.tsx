@@ -1,6 +1,7 @@
 "use client";
 import { useState, useRef } from "react";
 import { Upload, Download, X, CheckCircle2, AlertCircle } from "lucide-react";
+import { LienTelechargement } from "@/components/lien-telechargement";
 
 export function ImportModal({
   open,
@@ -64,12 +65,13 @@ export function ImportModal({
           <p className="text-sm text-ink-700 mb-4">{description}</p>
 
           {templateUrl && (
-            <a
+            <LienTelechargement
               href={templateUrl}
+              nom={templateUrl.split("/").pop() || "gabarit.xlsx"}
               className="inline-flex items-center gap-1.5 text-xs text-brand-500 hover:underline mb-4"
             >
               <Download size={12} /> {templateLabel || "Télécharger le gabarit"}
-            </a>
+            </LienTelechargement>
           )}
 
           {extraFields && <div className="mb-4">{extraFields}</div>}

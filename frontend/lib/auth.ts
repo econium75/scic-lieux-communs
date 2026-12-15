@@ -28,10 +28,21 @@ export function getUser(): AuthUser | null {
   }
 }
 
+// Le jeton est aussi posé en cookie (même durée que le jeton : 24 h) pour que les pages rendues
+// côté serveur appellent l'API avec le compte de l'utilisateur. Il reste lisible par le navigateur,
+// comme le localStorage ; ce n'est pas un secret supplémentaire.
+function poserCookieJeton(token: string | null): void {
+  const secure = window.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = token
+    ? `${TOKEN_KEY}=${encodeURIComponent(token)}; Path=/; Max-Age=86400; SameSite=Lax${secure}`
+    : `${TOKEN_KEY}=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
+}
+
 export function setAuth(token: string, user: AuthUser): void {
   if (typeof window === "undefined") return;
   localStorage.setItem(TOKEN_KEY, token);
   localStorage.setItem(USER_KEY, JSON.stringify(user));
+  poserCookieJeton(token);
   // notifier les composants d'auth
   window.dispatchEvent(new Event("scic:auth-change"));
 }
@@ -40,6 +51,7 @@ export function clearAuth(): void {
   if (typeof window === "undefined") return;
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
+  poserCookieJeton(null);
   window.dispatchEvent(new Event("scic:auth-change"));
 }
 

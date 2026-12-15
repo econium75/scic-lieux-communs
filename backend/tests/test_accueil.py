@@ -5,12 +5,14 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
+from conftest import client_connecte, ANONYME
 
 
 @pytest.fixture(scope="module")
 def client():
-    with TestClient(app) as c:
-        yield c
+    c = client_connecte(app)
+    yield c
+    c.__exit__(None, None, None)
 
 
 def _h(client, user, pwd):
@@ -19,7 +21,7 @@ def _h(client, user, pwd):
 
 
 def test_authentification_requise(client):
-    assert client.get("/api/accueil").status_code == 401
+    assert client.get("/api/accueil", headers=ANONYME).status_code == 401
 
 
 def test_ma_journee(client):

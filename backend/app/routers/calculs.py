@@ -1,9 +1,10 @@
 """Endpoints de calcul : exposent les moteurs M2 (bilan) et M3 (exploitation). La commercialisation BRS est dans routers/brs.py."""
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlmodel import Session
 
 from ..db import get_session
-from ..models import Scenario, AuditLog
+from ..models import Scenario, AuditLog, User
+from ..auth import require_lecture, infos_client
 from ..engines.bilan import (
     calcul_bilan_operation, BilanInput, LigneSaisie, Vente, SubventionGlobale,
 )
@@ -15,7 +16,7 @@ router = APIRouter()
 
 
 @router.post("/bilan/{scenario_id}")
-def calculer_bilan(scenario_id: int, session: Session = Depends(get_session)) -> dict:
+def calculer_bilan(scenario_id: int, request: Request, session: Session = Depends(get_session), user: User = Depends(require_lecture)) -> dict:
     """M2 — bilan d'opération avec ventilation BRS vs PLI."""
     scenario = session.get(Scenario, scenario_id)
     if not scenario:
@@ -45,7 +46,9 @@ def calculer_bilan(scenario_id: int, session: Session = Depends(get_session)) ->
         action="calcul_bilan",
         target_type="scenario",
         target_id=scenario_id,
+        user=user.username,
         payload={
+            **infos_client(request),
             "prix_revient_ht": result.prix_revient_ht_total,
             "marge_nette": result.marge_nette_totale,
             "marge_brute": result.marge_brute_totale,
@@ -56,7 +59,7 @@ def calculer_bilan(scenario_id: int, session: Session = Depends(get_session)) ->
 
 
 @router.post("/exploitation/{scenario_id}")
-def calculer_exploitation(scenario_id: int, session: Session = Depends(get_session)) -> dict:
+def calculer_exploitation(scenario_id: int, request: Request, session: Session = Depends(get_session), user: User = Depends(require_lecture)) -> dict:
     """M3 — compte d'exploitation locatif pluriannuel (type PLS CDC) sur 30-40 ans."""
     scenario = session.get(Scenario, scenario_id)
     if not scenario:
@@ -104,7 +107,9 @@ def calculer_exploitation(scenario_id: int, session: Session = Depends(get_sessi
         action="calcul_exploitation",
         target_type="scenario",
         target_id=scenario_id,
+        user=user.username,
         payload={
+            **infos_client(request),
             "loyer_eq_m2_mois": result.loyer_equilibre_m2_mois,
             "caf_annee_1": result.caf_annee_1,
             "cumul_tresorerie_fin": result.cumul_tresorerie_fin,

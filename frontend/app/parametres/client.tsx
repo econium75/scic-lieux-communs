@@ -2,6 +2,7 @@
 import { useState, useTransition, useRef } from "react";
 import { api } from "@/lib/api";
 import { Save, RotateCcw, Upload, Download } from "lucide-react";
+import { LienTelechargement } from "@/components/lien-telechargement";
 
 type Ref = {
   id: number;
@@ -138,13 +139,14 @@ function RefCard({
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <a
+          <LienTelechargement
             href={`/api/referentiels/${ref_.code}/template.xlsx`}
+            nom={`${ref_.code}.xlsx`}
             className="text-[11px] text-ink-500 hover:text-brand-500 flex items-center gap-1"
             title="Télécharger le gabarit Excel pré-rempli"
           >
             <Download size={11} /> Gabarit
-          </a>
+          </LienTelechargement>
           <input
             ref={inputRef}
             type="file"

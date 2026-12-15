@@ -1,5 +1,6 @@
 import { api } from "@/lib/api";
 import { FileDown, FileSpreadsheet, FileText, Archive } from "lucide-react";
+import { LienTelechargement } from "@/components/lien-telechargement";
 
 export default async function DonneesExportsPage() {
   let operations: Awaited<ReturnType<typeof api.listOperations>> = [];
@@ -36,12 +37,13 @@ export default async function DonneesExportsPage() {
                         {op.commune} · {op.nb_logements_total} logements · Livraison {op.livraison_cible}
                       </div>
                     </div>
-                    <a
+                    <LienTelechargement
                       href={`/api/exports/operation/${op.id}.zip`}
+                      nom={`${op.code || op.id}.zip`}
                       className="text-xs px-3 py-1.5 bg-brand-700 text-white rounded-sm hover:bg-brand-900 flex items-center gap-2"
                     >
                       <Archive size={13} /> Export ZIP complet
-                    </a>
+                    </LienTelechargement>
                   </div>
                   <table className="w-full text-sm">
                     <thead>
@@ -115,8 +117,8 @@ function ExportLink({ href, icon, label }: { href: string; icon: "xlsx" | "pdf";
   const Icon = icon === "xlsx" ? FileSpreadsheet : FileText;
   const color = icon === "xlsx" ? "text-ok-500 hover:bg-ok-50" : "text-danger-500 hover:bg-danger-50";
   return (
-    <a href={href} className={`inline-flex items-center gap-1.5 text-xs px-2 py-1 rounded-sm ${color}`}>
+    <LienTelechargement href={href} nom={href.split("/").pop() || "export"} className={`inline-flex items-center gap-1.5 text-xs px-2 py-1 rounded-sm ${color}`}>
       <Icon size={13} /> {label}
-    </a>
+    </LienTelechargement>
   );
 }

@@ -6,12 +6,14 @@ from fastapi.testclient import TestClient
 from openpyxl import load_workbook
 
 from app.main import app
+from conftest import client_connecte, ANONYME
 
 
 @pytest.fixture(scope="module")
 def client():
-    with TestClient(app) as c:
-        yield c
+    c = client_connecte(app)
+    yield c
+    c.__exit__(None, None, None)
 
 
 def _token(client, user, pwd):

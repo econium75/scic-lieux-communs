@@ -1,17 +1,18 @@
 """Endpoints auth : /login, /me."""
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlmodel import Session, select
 
 from ..db import get_session
 from ..models import User, AuditLog
-from ..auth import verify_password, create_access_token, get_current_user
+from ..auth import verify_password, create_access_token, get_current_user, infos_client
 
 router = APIRouter()
 
 
 @router.post("/login")
 def login(
+    request: Request,
     form: OAuth2PasswordRequestForm = Depends(),
     session: Session = Depends(get_session),
 ) -> dict:
@@ -22,7 +23,7 @@ def login(
             action="login_failed",
             target_type="user",
             user=form.username,
-            payload={"reason": "credentials"},
+            payload={"reason": "credentials", **infos_client(request)},
         ))
         session.commit()
         raise HTTPException(401, "Identifiants invalides")
@@ -34,6 +35,7 @@ def login(
         target_type="user",
         target_id=user.id,
         user=user.username,
+        payload=infos_client(request),
     ))
     session.commit()
     return {

@@ -11,7 +11,7 @@ Les routes GET restent ouvertes aux 3 rôles ; les routes de mutation nécessite
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from jose import JWTError, jwt
 import bcrypt
@@ -25,6 +25,23 @@ ALGO = "HS256"
 TOKEN_EXPIRES_HOURS = 24
 
 ROLE_HIERARCHY = ["lecture", "saisie", "admin"]
+
+
+def infos_client(request: Request | None) -> dict:
+    """Adresse IP et navigateur du client, pour le journal d'audit.
+
+    Derrière les proxys de Railway, l'IP réelle est le premier élément de X-Forwarded-For ;
+    la chaîne complète est conservée car ce premier élément peut être forgé par le client.
+    """
+    if request is None:
+        return {}
+    chaine = request.headers.get("x-forwarded-for", "")
+    premiere = chaine.split(",")[0].strip() if chaine else ""
+    ip = premiere or (request.client.host if request.client else "")
+    infos = {"ip": ip, "navigateur": request.headers.get("user-agent", "")[:200]}
+    if chaine and "," in chaine:
+        infos["chaine_ip"] = chaine[:300]
+    return infos
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login", auto_error=False)
 

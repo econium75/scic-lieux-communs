@@ -11,6 +11,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 
 from app.main import app
+from conftest import client_connecte, ANONYME
 
 
 def _pdf(pages: int = 2) -> bytes:
@@ -34,8 +35,9 @@ def _png_data_url() -> str:
 
 @pytest.fixture(scope="module")
 def client():
-    with TestClient(app) as c:
-        yield c
+    c = client_connecte(app)
+    yield c
+    c.__exit__(None, None, None)
 
 
 def _h(client, user, pwd):
@@ -66,7 +68,7 @@ def test_annuaire_accessible_a_tout_utilisateur(client, H):
     r = client.get("/api/users/annuaire", headers=H["lecture"])
     assert r.status_code == 200
     assert {"saisie", "lecture", "admin"} <= {u["username"] for u in r.json()}
-    assert client.get("/api/users/annuaire").status_code == 401
+    assert client.get("/api/users/annuaire", headers=ANONYME).status_code == 401
 
 
 def test_import_et_apercu(client, H, doc):

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Public_Sans } from "next/font/google";
 import "./globals.css";
+import "@/lib/api-server";
 import { AppShell } from "@/components/app-shell";
 import { PWARegister } from "@/components/pwa-register";
 

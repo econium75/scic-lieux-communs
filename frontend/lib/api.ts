@@ -12,8 +12,21 @@ const API_BASE =
     ? process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
     : ""; // client : relatif (rewritten par next.config.mjs)
 
+// Côté serveur (pages rendues par Next), le jeton vient du cookie de la requête en cours.
+// Le fournisseur est enregistré par lib/api-server.ts, importé depuis app/layout.tsx.
+let fournisseurJetonServeur: (() => string | null) | null = null;
+export function definirFournisseurJetonServeur(fn: () => string | null): void {
+  fournisseurJetonServeur = fn;
+}
+
 function getStoredToken(): string | null {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined") {
+    try {
+      return fournisseurJetonServeur ? fournisseurJetonServeur() : null;
+    } catch {
+      return null; // hors requête (génération statique) : pas de cookie
+    }
+  }
   try {
     return localStorage.getItem("scic_token");
   } catch {
@@ -34,6 +47,10 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
     headers,
   });
   if (!res.ok) {
+    if (res.status === 401 && typeof window === "undefined") {
+      const { redirect } = await import("next/navigation");
+      redirect("/login"); // page rendue côté serveur sans compte : vers la connexion
+    }
     const txt = await res.text().catch(() => "");
     throw new Error(`${res.status} ${res.statusText} — ${txt}`);
   }

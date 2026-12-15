@@ -8,12 +8,14 @@ from openpyxl import load_workbook
 from pypdf import PdfReader
 
 from app.main import app
+from conftest import client_connecte, ANONYME
 
 
 @pytest.fixture(scope="module")
 def client():
-    with TestClient(app) as c:
-        yield c
+    c = client_connecte(app)
+    yield c
+    c.__exit__(None, None, None)
 
 
 def _h(client, user, pwd):
@@ -71,7 +73,7 @@ def test_lecture_seule_pour_le_profil_lecture(client, H, projet):
     assert client.get(f"/api/projets/{projet['id']}", headers=H["lecture"]).status_code == 200
     assert client.post("/api/projets", headers=H["lecture"], json={"nom": "x"}).status_code == 403
     assert client.get("/api/factures", headers=H["lecture"]).status_code == 403
-    assert client.get("/api/projets").status_code == 401
+    assert client.get("/api/projets", headers=ANONYME).status_code == 401
 
 
 def test_documents_generes_avec_les_parties(client, H, projet):

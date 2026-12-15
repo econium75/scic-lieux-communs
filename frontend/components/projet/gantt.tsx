@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Download, PanelLeftClose, PanelLeftOpen, Plus } from "lucide-react";
+import { LienTelechargement } from "@/components/lien-telechargement";
 import {
   aujourdHui, fmtJour, jourDate, numeroter, projet, sousTaches, STATUTS, tachesDe, versIso, versJour,
   type PhaseP, type Planning, type TacheP,
@@ -303,9 +304,9 @@ export function Gantt({
           </label>
         )}
         <div className="ml-auto flex items-center gap-2">
-          <a href={`/api/projet/operation/${planning.operation.id}/export.xlsx`} className="text-xs px-2.5 py-1 rounded-sm border border-paper-200 hover:bg-paper-50 inline-flex items-center gap-1.5 text-ink-700">
+          <LienTelechargement href={`/api/projet/operation/${planning.operation.id}/export.xlsx`} nom="suivi-operation.xlsx" className="text-xs px-2.5 py-1 rounded-sm border border-paper-200 hover:bg-paper-50 inline-flex items-center gap-1.5 text-ink-700">
             <Download size={13} /> Exporter
-          </a>
+          </LienTelechargement>
           {canEdit && (
             <button onClick={() => onCreer({ phase_id: planning.phases[0]?.id ?? null, type: "tache" })} className="text-xs px-2.5 py-1 rounded-sm bg-brand-500 text-white hover:bg-brand-700 inline-flex items-center gap-1.5">
               <Plus size={13} /> Tâche
