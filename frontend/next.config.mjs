@@ -1,5 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Téo n'utilise pas next/image : on désactive l'optimiseur d'images (/_next/image), visé par plusieurs avis de sécurité.
+  images: { unoptimized: true },
   async rewrites() {
     return [
       {

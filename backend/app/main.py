@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import settings
 from .db import init_db
-from .auth import require_lecture
+from .auth import require_lecture, require_admin
 from .routers import (
     operations,
     scenarios,
@@ -77,7 +77,7 @@ app.include_router(operations.router, prefix="/api/operations", tags=["Opératio
 app.include_router(calculs.router, prefix="/api/calculs", tags=["Moteurs M2/M3/M4"], dependencies=PROTEGE)
 app.include_router(scenarios.router, prefix="/api/scenarios", tags=["M5 Scénarios"], dependencies=PROTEGE)
 app.include_router(exports.router, prefix="/api/exports", tags=["M6 Exports"], dependencies=PROTEGE)
-app.include_router(audit.router, prefix="/api/audit", tags=["M7 Audit"], dependencies=PROTEGE)
+app.include_router(audit.router, prefix="/api/audit", tags=["M7 Audit"], dependencies=[Depends(require_admin)])  # journal réservé à l'admin (audit E3)
 app.include_router(rgpd.router, prefix="/api/rgpd", tags=["RGPD"], dependencies=PROTEGE)
 app.include_router(users.router, prefix="/api/users", tags=["Users"], dependencies=PROTEGE)
 app.include_router(phases.router, prefix="/api/phases", tags=["Phases"], dependencies=PROTEGE)

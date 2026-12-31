@@ -72,25 +72,7 @@ def mark_all_read(
     return {"ok": True, "marked": count}
 
 
-@router.post("")
-def create_notification(
-    body: dict,
-    session: Session = Depends(get_session),
-    user: User | None = Depends(get_current_user),
-) -> Notification:
-    """Permet à un user d'envoyer une notif ponctuelle (mention, demande de validation…)."""
-    user = _require_auth(user)
-    n = Notification(
-        destinataire=body.get("destinataire"),
-        type_notif=body.get("type_notif", "info"),
-        titre=body.get("titre", ""),
-        message=body.get("message", ""),
-        url_action=body.get("url_action"),
-        emise_par=user.username,
-        target_type=body.get("target_type"),
-        target_id=body.get("target_id"),
-    )
-    session.add(n)
-    session.commit()
-    session.refresh(n)
-    return n
+# La route POST /api/notifications (notification libre vers n'importe quel destinataire, avec url_action
+# arbitraire) a été retirée le 2026-12-31 : elle n'était appelée par aucun écran et permettait à tout compte
+# d'envoyer à un administrateur un lien piégé (audit de sécurité C1). Les notifications sont créées par le
+# serveur (notifier.py) à partir d'événements métier.

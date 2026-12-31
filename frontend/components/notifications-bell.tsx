@@ -71,7 +71,8 @@ export function NotificationsBell({ variante = "menu" }: { variante?: "menu" | "
   const ouvrir = (n: N) => {
     if (!n.lue) markOne(n.id);
     setOpen(false);
-    if (n.url_action) router.push(n.url_action);
+    // Seuls les chemins internes sont suivis : jamais d'URL absolue ni de schéma (javascript:, https://…) venu des données.
+    if (n.url_action && n.url_action.startsWith("/") && !n.url_action.startsWith("//")) router.push(n.url_action);
   };
 
   const pastille = unread > 0 && (

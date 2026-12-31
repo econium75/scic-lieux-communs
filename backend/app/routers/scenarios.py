@@ -5,7 +5,8 @@ from datetime import datetime, timezone
 from copy import deepcopy
 
 from ..db import get_session
-from ..models import Scenario
+from ..models import Scenario, AuditLog, User
+from ..auth import require_saisie
 from ..engines.bilan import calcul_bilan_operation, BilanInput, LigneSaisie, Vente, SubventionGlobale
 from ..engines.exploitation import calcul_exploitation, ExploitationInput, Pret, Composant
 
@@ -29,6 +30,7 @@ def update_hypotheses(
     scenario_id: int,
     hypotheses: dict,
     session: Session = Depends(get_session),
+    user: User = Depends(require_saisie),
 ) -> Scenario:
     """Remplace entièrement l'objet hypotheses."""
     sc = session.get(Scenario, scenario_id)
@@ -40,6 +42,8 @@ def update_hypotheses(
     sc.exploitation_result = None
     sc.updated_at = datetime.now(timezone.utc)
     session.add(sc)
+    session.add(AuditLog(action="scenario_update", target_type="scenario", target_id=sc.id, user=user.username,
+                         payload={"mode": "remplacement", "operation_id": sc.operation_id}))
     session.commit()
     session.refresh(sc)
     return sc
@@ -50,6 +54,7 @@ def patch_hypotheses(
     scenario_id: int,
     patch: dict,
     session: Session = Depends(get_session),
+    user: User = Depends(require_saisie),
 ) -> Scenario:
     """Fusionne un patch partiel dans hypotheses (nested merge au 1er niveau)."""
     sc = session.get(Scenario, scenario_id)
@@ -66,6 +71,8 @@ def patch_hypotheses(
     sc.exploitation_result = None
     sc.updated_at = datetime.now(timezone.utc)
     session.add(sc)
+    session.add(AuditLog(action="scenario_update", target_type="scenario", target_id=sc.id, user=user.username,
+                         payload={"mode": "patch", "champs": sorted(patch.keys())[:30], "operation_id": sc.operation_id}))
     session.commit()
     session.refresh(sc)
     return sc
@@ -76,6 +83,7 @@ def duplicate_scenario(
     scenario_id: int,
     nom: str = "Variante",
     session: Session = Depends(get_session),
+    user: User = Depends(require_saisie),
 ) -> Scenario:
     src = session.get(Scenario, scenario_id)
     if not src:
@@ -86,18 +94,27 @@ def duplicate_scenario(
         hypotheses=deepcopy(src.hypotheses),
     )
     session.add(dup)
+    session.flush()  # attribue l'id sans clore la transaction
+    session.add(AuditLog(action="scenario_duplicate", target_type="scenario", target_id=dup.id, user=user.username,
+                         payload={"source_id": src.id, "nom": nom, "operation_id": src.operation_id}))
     session.commit()
     session.refresh(dup)
     return dup
 
 
 @router.delete("/{scenario_id}")
-def delete_scenario(scenario_id: int, session: Session = Depends(get_session)) -> dict:
+def delete_scenario(
+    scenario_id: int,
+    session: Session = Depends(get_session),
+    user: User = Depends(require_saisie),
+) -> dict:
     sc = session.get(Scenario, scenario_id)
     if not sc:
         raise HTTPException(404, "Scénario introuvable")
     if sc.is_reference:
         raise HTTPException(400, "Impossible de supprimer le scénario de référence")
+    session.add(AuditLog(action="scenario_delete", target_type="scenario", target_id=sc.id, user=user.username,
+                         payload={"nom": sc.nom, "operation_id": sc.operation_id}))
     session.delete(sc)
     session.commit()
     return {"ok": True}

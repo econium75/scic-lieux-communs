@@ -55,6 +55,32 @@ def test_lecture_suffit_pour_lire_et_calculer(client):
     assert client.delete(f"/api/scenarios/{sid}", headers=hl).status_code in (400, 403)
 
 
+def test_lecture_ne_modifie_pas_les_scenarios_ni_ne_lit_le_journal(client):
+    """Audit de sécurité du 2026-12-31 (C1, C2, E3) : écriture des scénarios réservée au rôle saisie,
+    journal d'audit réservé à l'admin, plus de création libre de notifications."""
+    hl = _jeton(client, "lecture", "lecture123")
+    ops = client.get("/api/operations", headers=hl).json()
+    sid = client.get(f"/api/operations/{ops[0]['id']}/scenarios", headers=hl).json()[0]["id"]
+    assert client.put(f"/api/scenarios/{sid}/hypotheses", json={"x": 1}, headers=hl).status_code == 403
+    assert client.patch(f"/api/scenarios/{sid}/hypotheses", json={"x": 1}, headers=hl).status_code == 403
+    assert client.post(f"/api/scenarios/{sid}/duplicate", headers=hl).status_code == 403
+    assert client.delete(f"/api/scenarios/{sid}", headers=hl).status_code == 403
+    assert client.get("/api/audit", headers=hl).status_code == 403
+    assert client.get("/api/audit/export.csv", headers=hl).status_code == 403
+    assert client.post("/api/notifications", json={"destinataire": "admin", "titre": "x", "url_action": "javascript:1"},
+                       headers=hl).status_code == 405
+    # le rôle saisie, lui, écrit et la trace est journalisée
+    hs = _jeton(client, "saisie", "saisie123")
+    r = client.post(f"/api/scenarios/{sid}/duplicate", params={"nom": "Variante test"}, headers=hs)
+    assert r.status_code == 200, r.text
+    ligne = _derniere_ligne("scenario_duplicate")
+    assert ligne.user == "saisie" and ligne.payload["source_id"] == sid
+    assert client.delete(f"/api/scenarios/{r.json()['id']}", headers=hs).status_code == 200
+    assert _derniere_ligne("scenario_delete").user == "saisie"
+    ha = _jeton(client, "admin", "admin123")
+    assert client.get("/api/audit", headers=ha).status_code == 200
+
+
 def test_connexions_gardent_ip_et_navigateur(client):
     entetes = {"X-Forwarded-For": "198.51.100.7", "User-Agent": "NavigateurTest/1.0"}
     r = client.post("/api/auth/login", data={"username": "admin", "password": "faux"}, headers=entetes)

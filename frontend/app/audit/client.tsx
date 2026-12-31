@@ -47,7 +47,7 @@ export function AuditClient({ initial, actions }: { initial: AuditData | null; a
     return (
       <div className="px-4 sm:px-6 lg:px-10 py-4 sm:py-6 lg:py-8">
         <div className="rounded-sm border border-paper-200 bg-white p-6 text-sm text-ink-500">
-          Backend injoignable.
+          Journal réservé aux administrateurs, ou backend injoignable.
         </div>
       </div>
     );
